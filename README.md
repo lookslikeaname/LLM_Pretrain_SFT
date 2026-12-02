@@ -15,7 +15,7 @@ This repository contains an educational project exploring the complete lifecycle
 > While a production pipeline would typically pipeline these steps on a single model, this project treats them as separate experiments to showcase versatility with different tools (`Trainer` vs `SFTTrainer`) and initialization methods.
 
 
-## 🛠️ Project Stages
+## Project Stages
 
 ### 1. Pre-training from Scratch (Domain Adaptation)
 In this stage, I built a complete pipeline to train a language model on a raw text corpus of **Russian novels**. The objective was to understand how models learn syntax and grammar from a "blank slate."
@@ -30,26 +30,32 @@ In this stage, I built a complete pipeline to train a language model on a raw te
 In this stage, I focused on the alignment phase, turning a base model into a helpful assistant that can follow instructions.
 
 * **Base Model:** Utilized `Qwen/Qwen2.5-0.5B` as a strong baseline.
-* **Dataset:** Processed the `d0rj/alpaca-cleaned-ru` dataset, converting raw Alpaca-style inputs into a conversational dialogue format.
+* **Dataset:** Processed the `d0rj/alpaca-cleaned-ru` dataset, converting Alpaca-style examples (instruction, input, output) into a single instruction-response text.
 * **Library:** Leveraged the **TRL (Transformer Reinforcement Learning)** library.
 * **Optimization:** Used `SFTTrainer` with `bfloat16` precision and gradient accumulation to optimize GPU memory usage.
 
-## 💻 Tech Stack
+## Tech Stack
 
 * **Libraries:** `transformers`, `trl`, `datasets`, `tokenizers`, `torch`
 * **Models:** Llama (Custom Config), Qwen2.5
 * **Hardware Optimization:** CUDA support, Mixed Precision Training (`fp16`/`bf16`)
 
-## 🚀 Key Learnings & Features implemented
+## Key Learnings & Features implemented
 
 - [x] **Custom Data Chunking:** Grouping tokenized text into context windows (e.g., 512 or 1024 tokens) for efficient CLM training.
 - [x] **Tokenizer Training:** Understanding special tokens (`<bos>`, `<eos>`, `<pad>`) and vocabulary sizing.
 - [x] **Custom Callbacks:** Writing Python classes to hook into the training loop for real-time inference logging.
-- [x] **Instruction Formatting:** Mapping datasets to chat templates for SFT.
+- [x] **Instruction Formatting:** Mapping Alpaca fields into training texts for SFT.
 
-## 📊 Results & Limitations
+## Results & Limitations
 
-* **Pipeline Validation:** Both Pre-training and SFT pipelines executed successfully without errors.
-* **Resource Constraints:** Due to hardware limitations (Google Colab free tier), the SFT phase was limited to **1 epoch** instead of the planned 3.
-* **Observations:** Even with limited training steps, the Qwen2.5 model showed immediate improvement in following Russian instructions, confirming that the data formatting and training loop were implemented correctly.
+* **Pipeline Validation:** Both Pre-training and SFT pipelines ran end to end on a Google Colab T4.
+* **Pre-training:** The 177M Llama model trained for 3 epochs (846 steps, ~1.5 h) on ~40M characters of cleaned text, with a final training loss of **6.14**. Generations at this stage are short, mostly incoherent fragments, which is expected for this amount of data and compute.
+* **SFT:** Due to the Colab free tier, SFT was stopped before the planned 3 epochs. Already after the first 100 steps Qwen2.5 answered in fluent Russian, with structured lists and short poems.
+* **Known limitation:** The SFT data is plain text without the Qwen chat template, and the loss is computed on the whole sequence. As a result, the model sometimes continues the user's question instead of answering it, and long answers can loop.
 
+## What To Do Next
+
+- [ ] Format SFT data with `tokenizer.apply_chat_template` and train with loss on the assistant part only.
+- [ ] Use a separate padding token instead of `eos_token`, so the model learns where to stop.
+- [ ] Report eval loss and perplexity for pre-training, and use a smaller model or a bigger corpus (177M parameters is large for ~40M characters).
